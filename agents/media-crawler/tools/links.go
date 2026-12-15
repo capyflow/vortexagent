@@ -1,4 +1,4 @@
-package main
+package crawlertools
 
 import (
 	"net/url"

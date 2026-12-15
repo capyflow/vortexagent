@@ -1,4 +1,4 @@
-package main
+package crawlertools
 
 import (
 	"context"
@@ -16,9 +16,6 @@ import (
 const (
 	// maxImageBytes 单张图片的下载上限。
 	maxImageBytes = 32 << 20
-	// defaultImageDir 图片落盘的默认目录：与 agent 的文件沙箱一致，
-	// 避免同一份任务的结果一半在 agents/media-crawler/output、一半在仓库根 output。
-	defaultImageDir = "agents/media-crawler/output/images"
 )
 
 // imageCandidates 给出同一张图的地址候选，按"原图优先"排序。
@@ -143,7 +140,7 @@ func splitURLList(raw string) []string {
 func handleDownloadImages(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	dir := strings.TrimSpace(req.GetString("dir", ""))
 	if dir == "" {
-		dir = defaultImageDir
+		dir = configFromContext(ctx).ImagesDir
 	}
 	prefix := strings.TrimSpace(req.GetString("prefix", ""))
 	maxImages := req.GetInt("maxImages", 50)

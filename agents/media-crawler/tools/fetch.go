@@ -2,7 +2,7 @@
 //
 // 这些工具只服务于 agents/media-crawler 这一个 agent：框架本身只提供最基础的能力，
 // 具体策略（抓什么、怎么抓、抓不到时是否起浏览器）都留在 agent 自己目录里。
-package main
+package crawlertools
 
 import (
 	"bytes"

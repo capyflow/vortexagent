@@ -1,11 +1,10 @@
-package main
+package crawlertools
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -16,7 +15,13 @@ import (
 
 // 本文件是 agents/media-crawler 的专属工具集入口：以 MCP server（stdio）形式
 // 由框架拉起。框架本身不带任何抓取能力，抓取策略完全属于这个 agent。
-func main() {
+// NewMCPServer 构造带全部工具的 MCP server。
+//
+// 既可以作为独立 stdio server 运行（cmd/crawler-mcp），也可以被
+// 其他项目通过 tools/mcp.ConnectInProcess 进程内接入。工具的数据目录由
+// cfg 决定（空字段取 DefaultConfig）。
+func NewMCPServer(cfg Config) *server.MCPServer {
+	cfg = cfg.withDefaults()
 	srv := server.NewMCPServer("crawler-tools", "0.1.0")
 
 	srv.AddTool(
@@ -31,7 +36,7 @@ func main() {
 			mcp.WithNumber("timeoutSeconds", mcp.Description("请求超时（秒），默认 30")),
 			mcp.WithString("headers", mcp.Description("附加请求头，每行一个，形如 Cookie: a=1；可覆盖 User-Agent")),
 		),
-		handleFetchPage,
+		withConfig(cfg, handleFetchPage),
 	)
 
 	srv.AddTool(
@@ -43,7 +48,7 @@ func main() {
 			mcp.WithBoolean("ignoreRobots", mcp.Description("跳过 robots.txt 检查（默认 false）")),
 			mcp.WithString("headers", mcp.Description("附加请求头，每行一个，形如 Authorization: Bearer xxx")),
 		),
-		handleFetchJSON,
+		withConfig(cfg, handleFetchJSON),
 	)
 
 	srv.AddTool(
@@ -57,7 +62,7 @@ func main() {
 			mcp.WithBoolean("ignoreRobots", mcp.Description("跳过 robots.txt 检查（默认 false）")),
 			mcp.WithString("headers", mcp.Description("附加请求头，每行一个")),
 		),
-		handleListLinks,
+		withConfig(cfg, handleListLinks),
 	)
 
 	srv.AddTool(
@@ -71,7 +76,7 @@ func main() {
 			mcp.WithNumber("timeoutSeconds", mcp.Description("请求超时（秒），默认 30")),
 			mcp.WithString("headers", mcp.Description("附加请求头，每行一个；默认已带移动端 UA")),
 		),
-		handleFetchNote,
+		withConfig(cfg, handleFetchNote),
 	)
 
 	srv.AddTool(
@@ -85,7 +90,7 @@ func main() {
 			mcp.WithBoolean("ignoreRobots", mcp.Description("抓笔记页时跳过 robots 检查（默认 false）")),
 			mcp.WithNumber("timeoutSeconds", mcp.Description("单张图片下载超时（秒），默认 60")),
 		),
-		handleDownloadImages,
+		withConfig(cfg, handleDownloadImages),
 	)
 
 	srv.AddTool(
@@ -98,7 +103,7 @@ func main() {
 			mcp.WithBoolean("ignoreRobots", mcp.Description("抓笔记页时跳过 robots 检查（默认 false）")),
 			mcp.WithNumber("timeoutSeconds", mcp.Description("下载超时（秒），默认 300")),
 		),
-		handleDownloadVideo,
+		withConfig(cfg, handleDownloadVideo),
 	)
 
 	srv.AddTool(
@@ -107,7 +112,7 @@ func main() {
 			mcp.WithString("host", mcp.Description("站点域名，如 xiaohongshu.com；留空列出所有已有经验的站点")),
 			mcp.WithString("dir", mcp.Description("经验库目录，默认 agents/media-crawler/lessons")),
 		),
-		handleRecallLessons,
+		withConfig(cfg, handleRecallLessons),
 	)
 
 	srv.AddTool(
@@ -120,7 +125,7 @@ func main() {
 			mcp.WithString("evidence", mcp.Description("验证情况：什么时候实测有效、拿到什么结果")),
 			mcp.WithString("dir", mcp.Description("经验库目录，默认 agents/media-crawler/lessons")),
 		),
-		handleRememberLesson,
+		withConfig(cfg, handleRememberLesson),
 	)
 
 	srv.AddTool(
@@ -131,12 +136,10 @@ func main() {
 			mcp.WithBoolean("resolve", mcp.Description("是否解析每条视频的 cid 与可下载直链，默认 true；只想要清单可设 false")),
 			mcp.WithBoolean("ignoreRobots", mcp.Description("跳过 robots.txt 检查（默认 false）；用户明确要求时传 true")),
 		),
-		handleBilibiliSearch,
+		withConfig(cfg, handleBilibiliSearch),
 	)
 
-	if err := server.ServeStdio(srv); err != nil {
-		fmt.Fprintf(os.Stderr, "crawler tools serve stdio: %v\n", err)
-	}
+	return srv
 }
 
 // optionsFromRequest 把工具参数里的通用抓取项转成 fetchOptions。

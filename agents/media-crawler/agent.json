@@ -17,7 +17,7 @@
       "command": "go",
       "args": [
         "run",
-        "./agents/media-crawler/tools"
+        "./agents/media-crawler/cmd/crawler-mcp"
       ]
     },
     {

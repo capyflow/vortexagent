@@ -23,6 +23,7 @@ import (
 	"github.com/mark3labs/mcp-go/client"
 	"github.com/mark3labs/mcp-go/client/transport"
 	mcp "github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
 
 	"github.com/capyflow/vortexagent/llm"
 )
@@ -83,6 +84,38 @@ func Connect(ctx context.Context, cfg ServerConfig) (*Client, error) {
 		return nil, err
 	}
 
+	tools, err := c.listTools(handshakeCtx)
+	if err != nil {
+		c.Close()
+		return nil, err
+	}
+	c.tools = tools
+	return c, nil
+}
+
+// ConnectInProcess 以进程内方式连接一个已在内存中的 MCP server（不需要子进程）。
+//
+// 与 Connect 一样：完成 initialize 握手、拉取 tools/list 并按 mcp__<server>__ 前缀
+// 包装成 Tool。用于把同仓库里的工具集直接作为依赖引入（库模式），不必构建二进制。
+func ConnectInProcess(ctx context.Context, name string, srv *server.MCPServer) (*Client, error) {
+	if srv == nil {
+		return nil, fmt.Errorf("mcp %s: server 不能为空", name)
+	}
+	mcpClient, err := client.NewInProcessClient(srv)
+	if err != nil {
+		return nil, fmt.Errorf("mcp %s: 创建进程内客户端失败: %w", name, err)
+	}
+	if err := mcpClient.Start(ctx); err != nil {
+		return nil, fmt.Errorf("mcp %s: 启动进程内传输失败: %w", name, err)
+	}
+	c := &Client{name: name, mcp: mcpClient, cancel: func() {}}
+
+	handshakeCtx, cancelHandshake := context.WithTimeout(ctx, handshakeTimeout)
+	defer cancelHandshake()
+	if err := c.initialize(handshakeCtx); err != nil {
+		c.Close()
+		return nil, err
+	}
 	tools, err := c.listTools(handshakeCtx)
 	if err != nil {
 		c.Close()

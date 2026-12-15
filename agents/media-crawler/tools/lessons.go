@@ -1,4 +1,4 @@
-package main
+package crawlertools
 
 import (
 	"context"
@@ -14,8 +14,6 @@ import (
 )
 
 const (
-	// defaultLessonsDir 是经验库默认目录（相对启动目录，即项目根）。
-	defaultLessonsDir = "agents/media-crawler/lessons"
 	// maxRecallBytes 单次读回经验的上限，避免把上下文撑爆。
 	maxRecallBytes = 32 << 10
 	// generalLessonHost 是跨站通用经验层，recall 时总是附带。
@@ -128,7 +126,7 @@ func handleRememberLesson(ctx context.Context, req mcp.CallToolRequest) (*mcp.Ca
 
 	dir := strings.TrimSpace(req.GetString("dir", ""))
 	if dir == "" {
-		dir = defaultLessonsDir
+		dir = configFromContext(ctx).LessonsDir
 	}
 	path := lessonsFilePath(dir, host)
 
@@ -196,7 +194,7 @@ func handleRememberLesson(ctx context.Context, req mcp.CallToolRequest) (*mcp.Ca
 func handleRecallLessons(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	dir := strings.TrimSpace(req.GetString("dir", ""))
 	if dir == "" {
-		dir = defaultLessonsDir
+		dir = configFromContext(ctx).LessonsDir
 	}
 	host := strings.TrimSpace(req.GetString("host", ""))
 

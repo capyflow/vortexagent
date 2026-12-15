@@ -1,4 +1,4 @@
-package main
+package crawlertools
 
 import (
 	"context"
@@ -19,8 +19,6 @@ import (
 const (
 	// maxVideoBytes 单个视频的下载上限（1GB）。
 	maxVideoBytes = 1 << 30
-	// defaultVideoDir 视频落盘的默认目录（与 agent 文件沙箱一致）。
-	defaultVideoDir = "agents/media-crawler/output/videos"
 )
 
 // refererFor 按目标域名给 Referer。
@@ -181,7 +179,7 @@ func downloadVideoFile(ctx context.Context, rawURL, path string, timeout time.Du
 func handleDownloadVideo(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	dir := strings.TrimSpace(req.GetString("dir", ""))
 	if dir == "" {
-		dir = defaultVideoDir
+		dir = configFromContext(ctx).VideosDir
 	}
 	timeout := time.Duration(req.GetInt("timeoutSeconds", 300)) * time.Second
 	if timeout <= 0 {
