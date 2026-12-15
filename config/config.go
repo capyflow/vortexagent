@@ -32,8 +32,11 @@ type Config struct {
 	Session      SessionConfig      `json:"session"`
 	Tools        *ToolsConfig       `json:"tools,omitempty"`
 	Permissions  *PermissionsConfig `json:"permissions,omitempty"`
-	Autonomous   *AutonomousConfig  `json:"autonomous,omitempty"`
-	Context      *ContextConfig     `json:"context,omitempty"`
+	// MaxIterations 单次提问允许的工具调用轮数上限；0 取框架默认 10。
+	// 多步采集类 agent（抓取→解析→下载→落盘）通常需要更大预算。
+	MaxIterations int               `json:"maxIterations,omitempty"`
+	Autonomous    *AutonomousConfig `json:"autonomous,omitempty"`
+	Context       *ContextConfig    `json:"context,omitempty"`
 }
 
 // ProviderConfig LLM 提供方配置。
@@ -46,6 +49,10 @@ type ProviderConfig struct {
 	MaxTokens   int      `json:"maxTokens,omitempty"`
 	Temperature *float64 `json:"temperature,omitempty"`
 	Thinking    bool     `json:"thinking,omitempty"`
+
+	// Headers 是附加请求头，仅 openai 兼容层生效。个别网关要求额外
+	// 的路由/鉴权头（如 opencode 的 x-opencode-session），没有就返回 400。
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 // ToolsConfig 内置工具开关（默认全关：内置工具涉及本机执行，按需启用）。

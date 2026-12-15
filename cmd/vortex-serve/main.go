@@ -78,6 +78,7 @@ func main() {
 		Model:       cfg.Provider.Model,
 		MaxTokens:   cfg.Provider.MaxTokens,
 		Temperature: cfg.Provider.Temperature,
+		Headers:     cfg.Provider.Headers,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "错误:", err)
@@ -196,6 +197,7 @@ func main() {
 
 	ag := agent.New(agent.Options{
 		Provider:      provider,
+		MaxIterations: cfg.MaxIterations,
 		Registry:      registry,
 		Model:         cfg.Provider.Model,
 		Thinking:      cfg.Provider.Thinking,

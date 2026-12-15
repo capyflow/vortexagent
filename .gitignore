@@ -16,3 +16,11 @@ vortex.json
 .DS_Store
 /.workbuddy/
 /.zcode/
+
+# 爬虫 agent 的浏览器 profile（含登录态，绝不入库）
+/agents/media-crawler/.browser/
+
+# 流媒体爬虫机器人的运行产物（抓取结果、图片、视频；不进仓库）
+/agents/media-crawler/output/
+# 早期探索时落在仓库根的产物目录
+/output/

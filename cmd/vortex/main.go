@@ -43,6 +43,7 @@ import (
 func main() {
 	group := flag.String("group", config.DefaultGroup, "agent group 名（数据隔离在 ~/.vortex/<group>/ 下，可构建时烧录）")
 	configPath := flag.String("config", "", "配置文件路径（默认 ~/.vortex/<group>/agent.json）")
+	maxRounds := flag.Int("max-rounds", 0, "单次提问的最大工具调用轮数（0 表示用配置的 maxIterations，再退回框架默认 10）")
 	flag.Parse()
 
 	path, effectiveGroup, err := config.ResolveConfigPath(*configPath, *group)
@@ -109,6 +110,7 @@ func main() {
 		Model:       cfg.Provider.Model,
 		MaxTokens:   cfg.Provider.MaxTokens,
 		Temperature: cfg.Provider.Temperature,
+		Headers:     cfg.Provider.Headers,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "错误:", err)
@@ -262,10 +264,16 @@ func main() {
 
 	// 4. 创建 agent 并进入交互循环
 	var firstDelta bool = true
+	maxIterations := *maxRounds
+	if maxIterations <= 0 {
+		maxIterations = cfg.MaxIterations
+	}
+
 	ag := agent.New(agent.Options{
 		Provider:      provider,
 		Registry:      registry,
 		Model:         cfg.Provider.Model,
+		MaxIterations: maxIterations,
 		Thinking:      cfg.Provider.Thinking,
 		MaxTokens:     cfg.Provider.MaxTokens,
 		SystemPrompt:  cfg.SystemPrompt,

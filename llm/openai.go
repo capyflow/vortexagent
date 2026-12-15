@@ -32,6 +32,7 @@ type OpenAIProvider struct {
 	temperature   *float64
 	contextWindow int
 	streamUsage   bool
+	headers       map[string]string
 }
 
 // NewOpenAIProvider 构造 OpenAI 兼容 provider。
@@ -57,6 +58,7 @@ func NewOpenAIProvider(apiKey string, opts ...ProviderOption) *OpenAIProvider {
 		temperature:   cfg.Temperature,
 		contextWindow: cfg.ContextWindow,
 		streamUsage:   cfg.StreamUsage == nil || *cfg.StreamUsage,
+		headers:       cfg.Headers,
 	}
 	if p.contextWindow == 0 {
 		p.contextWindow = GetContextWindow(p.model)
@@ -145,6 +147,14 @@ func (p *OpenAIProvider) Chat(ctx context.Context, req *ChatRequest, onDelta fun
 	httpReq.Header.Set("Content-Type", "application/json")
 	if streaming {
 		httpReq.Header.Set("Accept", "text/event-stream")
+	}
+	// 网关要求的附加请求头（如 opencode 的 x-opencode-session）；
+	// Authorization 与 Content-Type 由本适配器维护，不允许被覆盖。
+	for k, v := range p.headers {
+		if strings.EqualFold(k, "Authorization") || strings.EqualFold(k, "Content-Type") {
+			continue
+		}
+		httpReq.Header.Set(k, v)
 	}
 
 	resp, err := p.client.Do(httpReq)

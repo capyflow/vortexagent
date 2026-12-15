@@ -137,14 +137,15 @@ type Provider interface {
 // 所有 provider 都放在 llm 这一个包里，为避免每个文件重复定义 Option 类型
 // 造成命名冲突，统一使用本类型。
 type ProviderOptions struct {
-	BaseURL        string       // 服务地址，空则使用默认
-	HTTPClient     *http.Client // HTTP 客户端，nil 使用 http.DefaultClient
-	Model          string       // 模型名称，空则使用 provider 默认
-	ContextWindow  int          // 模型上下文窗口大小，0 则自动推断
-	MaxTokens      int          // 最大输出 token，0 使用默认（Anthropic 必填，默认 4096）
-	Temperature    *float64     // 采样温度，nil 使用模型默认
-	ThinkingBudget int          // 思考预算 token（Anthropic），>0 时启用思考模式
-	StreamUsage    *bool        // 流式是否索取 usage 统计，nil 视为启用
+	BaseURL        string            // 服务地址，空则使用默认
+	HTTPClient     *http.Client      // HTTP 客户端，nil 使用 http.DefaultClient
+	Model          string            // 模型名称，空则使用 provider 默认
+	ContextWindow  int               // 模型上下文窗口大小，0 则自动推断
+	MaxTokens      int               // 最大输出 token，0 使用默认（Anthropic 必填，默认 4096）
+	Temperature    *float64          // 采样温度，nil 使用模型默认
+	ThinkingBudget int               // 思考预算 token（Anthropic），>0 时启用思考模式
+	StreamUsage    *bool             // 流式是否索取 usage 统计，nil 视为启用
+	Headers        map[string]string // 附加请求头（仅 openai 兼容层生效），如网关强制的 x-opencode-session
 }
 
 // ProviderOption 修改 ProviderOptions。
@@ -193,6 +194,15 @@ func WithStreamUsage(on bool) ProviderOption {
 	return func(o *ProviderOptions) { o.StreamUsage = &on }
 }
 
+// WithHeaders 设置附加请求头（仅 openai 兼容层生效）。
+//
+// 个别 OpenAI 兼容网关要求额外的路由/鉴权头（例如 opencode 的
+// x-opencode-session），没有它就返回 400。Authorization 与 Content-Type
+// 由适配器自己维护，这里的同名键会被忽略。
+func WithHeaders(headers map[string]string) ProviderOption {
+	return func(o *ProviderOptions) { o.Headers = headers }
+}
+
 // apply 将选项应用到配置。
 func (o *ProviderOptions) apply(opts []ProviderOption) {
 	for _, opt := range opts {
@@ -219,6 +229,9 @@ func NewProvider(cfg ProviderConfig) (Provider, error) {
 	if cfg.StreamUsage != nil {
 		opts = append(opts, WithStreamUsage(*cfg.StreamUsage))
 	}
+	if len(cfg.Headers) > 0 {
+		opts = append(opts, WithHeaders(cfg.Headers))
+	}
 	switch cfg.Name {
 	case "openai":
 		return NewOpenAIProvider(cfg.APIKey, opts...), nil
@@ -233,11 +246,12 @@ func NewProvider(cfg ProviderConfig) (Provider, error) {
 
 // ProviderConfig 描述创建 provider 所需的参数，通常从配置文件加载。
 type ProviderConfig struct {
-	Name        string   // "openai" | "anthropic" | "gemini"
-	APIKey      string   // API 密钥
-	BaseURL     string   // 自定义服务地址（可选）
-	Model       string   // 模型名称（可选，使用 provider 默认）
-	MaxTokens   int      // 最大输出 token（可选）
-	Temperature *float64 // 采样温度（可选）
-	StreamUsage *bool    // 流式是否索取 usage（可选，nil 视为启用；仅 OpenAI 兼容层生效）
+	Name        string            // "openai" | "anthropic" | "gemini"
+	APIKey      string            // API 密钥
+	BaseURL     string            // 自定义服务地址（可选）
+	Model       string            // 模型名称（可选，使用 provider 默认）
+	MaxTokens   int               // 最大输出 token（可选）
+	Temperature *float64          // 采样温度（可选）
+	StreamUsage *bool             // 流式是否索取 usage（可选，nil 视为启用；仅 OpenAI 兼容层生效）
+	Headers     map[string]string // 附加请求头（可选；仅 OpenAI 兼容层生效）
 }
